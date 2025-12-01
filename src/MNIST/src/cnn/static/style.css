@@ -1,0 +1,23 @@
+body {
+    font-family: Arial;
+    text-align: center;
+    margin-top: 20px;
+}
+
+#canvas {
+    border: 2px solid black;
+    background: white;
+    cursor: crosshair;
+}
+
+.container {
+    display: flex;
+    justify-content: center;
+    gap: 50px;
+    margin-top: 20px;
+}
+
+button {
+    padding: 10px 20px;
+    margin-top: 10px;
+}

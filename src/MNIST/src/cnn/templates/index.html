@@ -1,0 +1,445 @@
+<!-- <!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Digit Recognizer</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<h1>Nhận diện chữ số MNIST</h1>
+
+<div class="container">
+
+
+    <div>
+        <canvas id="canvas" width="280" height="280"></canvas>
+        <br>
+        <button onclick="clearCanvas()">Xóa</button>
+        <button onclick="predictCanvas()">Dự đoán</button>
+    </div>
+
+
+    <div>
+        <input type="file" id="fileInput" accept="image/*">
+        <button onclick="predictUpload()">Dự đoán ảnh upload</button>
+    </div>
+
+</div>
+
+<h2 id="result">Kết quả: ...</h2>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Digit Recognizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .section h2 {
+            color: #333;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        #canvas {
+            border: 3px solid #667eea;
+            background: white;
+            cursor: crosshair;
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto 20px;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+            transition: box-shadow 0.3s ease;
+        }
+
+        #canvas:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: block;
+            background: #f8f9fa;
+            border: 2px dashed #667eea;
+            border-radius: 12px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .file-label:hover {
+            background: #e9ecef;
+            border-color: #764ba2;
+        }
+
+        .result-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-container h2 {
+            color: white;
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            font-weight: 400;
+        }
+
+        #result {
+            color: white;
+            font-size: 2.5em;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .confidence {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.1em;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .app-container {
+                padding: 25px;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>🎯 Nhận diện Chữ số</h1>
+    <p class="subtitle">Vẽ hoặc tải lên hình ảnh chữ số để nhận diện</p>
+
+    <div class="container">
+        <!-- Canvas Section -->
+        <div class="section">
+            <h2>
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                </svg>
+                Vẽ chữ số
+            </h2>
+            <canvas id="canvas" width="280" height="280"></canvas>
+            <div class="button-group">
+                <button onclick="clearCanvas()">🗑️ Xóa</button>
+                <button class="secondary" onclick="predictCanvas()">✨ Dự đoán</button>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="section">
+            <h2>
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+                Tải ảnh lên
+            </h2>
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" accept="image/*">
+                <label for="fileInput" class="file-label">
+                    📁 Nhấn để chọn ảnh<br>
+                    <small style="color: #999;">Hỗ trợ PNG, JPG, JPEG</small>
+                </label>
+            </div>
+            <div class="button-group">
+                <button onclick="predictUpload()">🚀 Dự đoán ảnh</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Section -->
+    <div class="result-container">
+        <h2>Kết quả nhận diện</h2>
+        <div id="result">...</div>
+        <div id="confidence" class="confidence"></div>
+    </div>
+</div>
+
+<script>
+// ===== Canvas =====
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+let drawing = false;
+
+canvas.addEventListener("mousedown", () => drawing = true);
+canvas.addEventListener("mouseup", () => drawing = false);
+canvas.addEventListener("mouseleave", () => drawing = false);
+canvas.addEventListener("mousemove", draw);
+
+// Touch support for mobile
+canvas.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    drawing = true;
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    draw({
+        offsetX: touch.clientX - rect.left,
+        offsetY: touch.clientY - rect.top
+    });
+});
+
+canvas.addEventListener("touchend", () => drawing = false);
+canvas.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (!drawing) return;
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    draw({
+        offsetX: touch.clientX - rect.left,
+        offsetY: touch.clientY - rect.top
+    });
+});
+
+function draw(e) {
+    if (!drawing) return;
+    ctx.fillStyle = "black";
+    ctx.beginPath();
+    ctx.arc(e.offsetX, e.offsetY, 12, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function clearCanvas() {
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    document.getElementById("result").innerHTML = "...";
+    document.getElementById("confidence").innerHTML = "";
+}
+
+// ===== CALL API: Canvas =====
+async function predictCanvas() {
+    showLoading();
+    let dataURL = canvas.toDataURL();
+
+    try {
+        let res = await fetch("/api/predict_canvas", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: dataURL })
+        });
+
+        let json = await res.json();
+        updateResult(json);
+    } catch (error) {
+        showError();
+    }
+}
+
+// ===== CALL API: Upload =====
+async function predictUpload() {
+    let file = document.querySelector("#fileInput").files[0];
+    if (!file) return alert("Vui lòng chọn ảnh!");
+
+    showLoading();
+    let form = new FormData();
+    form.append("file", file);
+
+    try {
+        let res = await fetch("/api/predict_upload", {
+            method: "POST",
+            body: form
+        });
+
+        let json = await res.json();
+        updateResult(json);
+    } catch (error) {
+        showError();
+    }
+}
+
+function showLoading() {
+    document.getElementById("result").innerHTML = '<div class="loading"></div>';
+    document.getElementById("confidence").innerHTML = "Đang xử lý...";
+}
+
+function showError() {
+    document.getElementById("result").innerHTML = "❌";
+    document.getElementById("confidence").innerHTML = "Có lỗi xảy ra!";
+}
+
+function updateResult(res) {
+    document.getElementById("result").innerHTML = res.label;
+    document.getElementById("confidence").innerHTML = 
+        `Độ tin cậy: ${(res.confidence * 100).toFixed(1)}%`;
+}
+
+// Update file label when file selected
+document.getElementById("fileInput").addEventListener("change", function(e) {
+    if (e.target.files.length > 0) {
+        const fileName = e.target.files[0].name;
+        document.querySelector(".file-label").innerHTML = 
+            `✓ ${fileName}<br><small style="color: #999;">Nhấn để chọn ảnh khác</small>`;
+    }
+});
+
+// Clear canvas when load
+clearCanvas();
+</script>
+
+</body>
+</html>

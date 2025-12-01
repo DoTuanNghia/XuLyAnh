@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhận Diện Hình Học AI</title>
+    <style>
+        /* --- CSS: Làm đẹp giao diện --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 350px;
+        }
+        h1 { color: #333; margin-bottom: 1.5rem; font-size: 1.5rem; }
+        
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+        
+        .btn {
+            border: 2px dashed #0084ff;
+            color: #0084ff;
+            background-color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        .btn:hover { background-color: #f0f8ff; }
+        
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        #preview {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none; /* Ẩn khi chưa có ảnh */
+        }
+
+        .predict-btn {
+            background-color: #0084ff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-top: 15px;
+            cursor: pointer;
+            width: 100%;
+            display: none; /* Ẩn khi chưa có ảnh */
+        }
+
+        .predict-btn:hover { background-color: #0056b3; }
+
+        #result-area {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f5e9;
+            border-radius: 8px;
+            display: none;
+        }
+        .result-text { font-size: 1.2rem; font-weight: bold; color: #2e7d32; }
+        .conf-text { font-size: 0.9rem; color: #555; }
+        .loading { color: #666; font-style: italic; display: none;}
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>AI Nhận Diện Hình Học</h1>
+
+        <div class="upload-btn-wrapper">
+            <button class="btn">📂 Chọn ảnh từ máy</button>
+            <input type="file" id="fileInput" accept="image/*" onchange="previewImage(event)">
+        </div>
+
+        <img id="preview" src="" alt="Preview Image">
+
+        <button id="predictBtn" class="predict-btn" onclick="predictShape()">🔍 Nhận diện ngay</button>
+
+        <p id="loadingText" class="loading">Đang suy nghĩ...</p>
+
+        <div id="result-area">
+            <div class="result-text" id="labelResult">Hình Tròn</div>
+            <div class="conf-text" id="confResult">Độ tin cậy: 99.9%</div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        // 1. Hàm xem trước ảnh khi chọn
+        function previewImage(event) {
+            const input = event.target;
+            if (input.files && input.files[0]) {
+                selectedFile = input.files[0];
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('preview');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    
+                    // Hiện nút dự đoán, ẩn kết quả cũ
+                    document.getElementById('predictBtn').style.display = 'block';
+                    document.getElementById('result-area').style.display = 'none';
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // 2. Hàm gửi ảnh lên Server Python để dự đoán
+        async function predictShape() {
+            if (!selectedFile) return;
+
+            // UI Effect
+            document.getElementById('loadingText').style.display = 'block';
+            document.getElementById('result-area').style.display = 'none';
+            document.getElementById('predictBtn').disabled = true;
+
+            // Tạo Form Data gửi file
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                // Gọi API Flask
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Hiển thị kết quả
+                    document.getElementById('labelResult').innerText = "Là: " + data.result;
+                    document.getElementById('confResult').innerText = "Độ tin cậy: " + data.confidence;
+                    document.getElementById('result-area').style.display = 'block';
+                } else {
+                    alert("Lỗi: " + data.error);
+                }
+
+            } catch (error) {
+                alert("Không kết nối được tới server!");
+                console.error(error);
+            } finally {
+                document.getElementById('loadingText').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
